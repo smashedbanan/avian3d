@@ -458,11 +458,24 @@ fn pretty_name(name: Option<&Name>, entity: Entity) -> String {
 pub fn update_collider_scale<C: ScalableCollider>(
     mut colliders: ParamSet<(
         // Root bodies
-        Query<(&Transform, &mut C), (Without<ChildOf>, Or<(Changed<Transform>, Changed<C>)>)>,
+        // emm: skips frozen colliders, which never change.
+        Query<
+            (&Transform, &mut C),
+            (
+                Without<ChildOf>,
+                Or<(Changed<Transform>, Changed<C>)>,
+                Without<FrozenCollider>,
+            ),
+        >,
         // Child colliders
         Query<
             (&ColliderTransform, &mut C),
-            (With<ChildOf>, Or<(Changed<ColliderTransform>, Changed<C>)>),
+            // emm: skips frozen colliders, which never change.
+            (
+                With<ChildOf>,
+                Or<(Changed<ColliderTransform>, Changed<C>)>,
+                Without<FrozenCollider>,
+            ),
         >,
     )>,
     config: Res<PhysicsTransformConfig>,
@@ -496,7 +509,12 @@ pub fn update_collider_scale<C: ScalableCollider>(
 pub(crate) fn update_collider_mass_properties<C: AnyCollider>(
     mut query: Query<
         (Ref<C>, &ColliderDensity, &mut ColliderMassProperties),
-        (Or<(Changed<C>, Changed<ColliderDensity>)>, Without<Sensor>),
+        // emm: skips frozen colliders, which never change.
+        (
+            Or<(Changed<C>, Changed<ColliderDensity>)>,
+            Without<Sensor>,
+            Without<FrozenCollider>,
+        ),
     >,
 ) {
     for (collider, density, mut collider_mass_properties) in &mut query {

@@ -10,7 +10,7 @@ use bevy::{ecs::system::StaticSystemParam, prelude::*};
 
 use crate::{
     collision::collider::{
-        AnyCollider, ColliderContext,
+        AnyCollider, ColliderContext, FrozenCollider,
         collider_hierarchy::{ColliderOf, RigidBodyColliders},
         collider_transform::ColliderTransform,
     },
@@ -93,11 +93,19 @@ fn update_body_size_metrics<C: AnyCollider>(
     // Body size metrics only need updating when the center of mass
     // or one of the colliders changes.
     mut bodies: ParamSet<(
-        Query<BodySizeMetricsData, Changed<ComputedCenterOfMass>>,
+        // emm: skips frozen colliders, which never change.
+        Query<BodySizeMetricsData, (Changed<ComputedCenterOfMass>, Without<FrozenCollider>)>,
         Query<BodySizeMetricsData>,
     )>,
     colliders: Query<(Entity, &C, &ColliderTransform)>,
-    changed_colliders: Query<&ColliderOf, Or<(Changed<C>, Changed<ColliderTransform>)>>,
+    // emm: skips frozen colliders, which never change.
+    changed_colliders: Query<
+        &ColliderOf,
+        (
+            Or<(Changed<C>, Changed<ColliderTransform>)>,
+            Without<FrozenCollider>,
+        ),
+    >,
     context: StaticSystemParam<C::Context>,
 ) {
     let context = context.into_inner();

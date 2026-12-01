@@ -213,3 +213,91 @@ fn no_ambiguity_errors() {
     .finish();
     app.update();
 }
+
+/// emm: a frozen floor stays in the collider tree, so a dynamic body lands on it.
+#[cfg(all(feature = "3d", feature = "default-collider"))]
+#[test]
+fn a_body_lands_on_a_frozen_floor() {
+    let mut app = create_app();
+    let floor = app
+        .world_mut()
+        .spawn((
+            RigidBody::Static,
+            Collider::cuboid(10.0, 1.0, 10.0),
+            Transform::from_xyz(0.0, -0.5, 0.0),
+        ))
+        .id();
+    for _ in 0..3 {
+        tick_app(&mut app, 1.0 / 60.0);
+    }
+    app.world_mut().entity_mut(floor).insert(FrozenCollider);
+    let ball = app
+        .world_mut()
+        .spawn((
+            RigidBody::Dynamic,
+            Collider::sphere(0.5),
+            Transform::from_xyz(0.0, 2.0, 0.0),
+        ))
+        .id();
+    for _ in 0..120 {
+        tick_app(&mut app, 1.0 / 60.0);
+    }
+    let y = app.world().get::<Position>(ball).unwrap().y;
+    assert!(
+        y > 0.4 && y < 0.6,
+        "the ball didn't rest on the floor: y = {y}"
+    );
+}
+
+/// emm: the step's change scans leave a frozen collider out. Each change below breaks the promise
+/// `FrozenCollider` makes, so each must go unseen.
+#[cfg(all(feature = "3d", feature = "default-collider"))]
+#[test]
+fn a_frozen_colliders_changes_are_left_out_of_the_step() {
+    let mut app = create_app();
+    let floor = app
+        .world_mut()
+        .spawn((
+            RigidBody::Static,
+            Collider::cuboid(10.0, 1.0, 10.0),
+            Transform::from_xyz(0.0, -0.5, 0.0),
+        ))
+        .id();
+    for _ in 0..3 {
+        tick_app(&mut app, 1.0 / 60.0);
+    }
+    app.world_mut().entity_mut(floor).insert(FrozenCollider);
+    tick_app(&mut app, 1.0 / 60.0);
+    let aabb = *app.world().get::<ColliderAabb>(floor).unwrap();
+    let mass = *app.world().get::<ColliderMassProperties>(floor).unwrap();
+
+    app.world_mut().get_mut::<Position>(floor).unwrap().0 = RVector::Y * 5.0;
+    tick_app(&mut app, 1.0 / 60.0);
+    assert_eq!(
+        *app.world().get::<ColliderAabb>(floor).unwrap(),
+        aabb,
+        "a frozen collider's AABB was updated"
+    );
+
+    let mut floor_mut = app.world_mut().entity_mut(floor);
+    let mut transform = floor_mut.get_mut::<Transform>().unwrap();
+    transform.translation.y = -3.0;
+    transform.scale = Vec3::splat(2.0);
+    floor_mut.insert(ColliderDensity(5.0));
+    tick_app(&mut app, 1.0 / 60.0);
+    assert_eq!(
+        app.world().get::<Position>(floor).unwrap().0,
+        RVector::Y * 5.0,
+        "a frozen collider's transform was copied to its position"
+    );
+    assert_eq!(
+        app.world().get::<Collider>(floor).unwrap().scale(),
+        Vec3::ONE,
+        "a frozen collider was scaled"
+    );
+    assert_eq!(
+        *app.world().get::<ColliderMassProperties>(floor).unwrap(),
+        mass,
+        "a frozen collider's mass properties were updated"
+    );
+}

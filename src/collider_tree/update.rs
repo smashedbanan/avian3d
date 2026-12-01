@@ -873,7 +873,8 @@ pub fn update_moved_collider_aabbs<C: AnyCollider>(
                 Option<&CollisionMargin>,
                 &ColliderTreeProxyKey,
             ),
-            Without<ColliderDisabled>,
+            // emm: skips frozen colliders, which never change.
+            (Without<ColliderDisabled>, Without<FrozenCollider>),
         >,
         Query<&EnlargedAabb, Without<ColliderDisabled>>,
     )>,

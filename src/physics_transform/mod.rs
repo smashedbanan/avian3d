@@ -187,7 +187,8 @@ pub type PhysicsTransformSet = PhysicsTransformSystems;
 /// To account for hierarchies, transform propagation should be run before this system.
 #[allow(clippy::type_complexity)]
 pub fn transform_to_position(
-    mut query: Query<(Ref<GlobalTransform>, &mut Position, &mut Rotation)>,
+    // emm: skips frozen colliders, which never change.
+    mut query: Query<(Ref<GlobalTransform>, &mut Position, &mut Rotation), Without<FrozenCollider>>,
     length_unit: Res<PhysicsLengthUnit>,
     last_physics_tick: Res<LastPhysicsTick>,
     system_tick: SystemChangeTick,

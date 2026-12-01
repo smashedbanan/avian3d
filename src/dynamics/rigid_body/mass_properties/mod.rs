@@ -381,11 +381,15 @@ fn queue_mass_recomputation_on_collider_mass_change(
     mut commands: Commands,
     mut query: Query<
         &ColliderOf,
-        Or<(
-            Changed<ColliderMassProperties>,
-            Changed<ColliderTransform>,
-            MassPropertyChanged,
-        )>,
+        (
+            Or<(
+                Changed<ColliderMassProperties>,
+                Changed<ColliderTransform>,
+                MassPropertyChanged,
+            )>,
+            // emm: skips frozen colliders, which never change.
+            Without<FrozenCollider>,
+        ),
     >,
 ) {
     for &ColliderOf { body } in &mut query {
@@ -428,6 +432,8 @@ fn warn_invalid_mass(
         (
             Or<(Changed<ComputedMass>, Changed<ComputedAngularInertia>)>,
             ShouldWarn,
+            // emm: skips frozen colliders, which never change.
+            Without<FrozenCollider>,
         ),
     >,
 ) {
