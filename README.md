@@ -11,16 +11,17 @@ Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`).
 
 - `FrozenCollider` (in the prelude), a marker that the physics step's change scans leave out
   (`Without<FrozenCollider>`, which skips whole archetypes): `update_moved_collider_aabbs`,
-  `transform_to_position`, `update_collider_scale`, `update_collider_mass_properties`,
-  `queue_mass_recomputation_on_collider_mass_change`, `warn_invalid_mass` and
-  `update_body_size_metrics`. It is a promise that the collider's pose, shape, scale and mass
-  stay as they are; it keeps its place in the collider tree and collides as before. These scans
-  read the change ticks of every collider each step, and a map in ExtractMeMaybe has many still
-  ones (107,000 on Customs): together they were about 1.9 ms of a 5.8 ms step on Streets of
-  Tarkov. Freezing a map's still colliders alone gave Customs +4.0 to +7.0% FPS.
-  `a_body_lands_on_a_frozen_floor` checks that a frozen collider still collides, and
-  `a_frozen_colliders_changes_are_left_out_of_the_step` that the AABB, transform-to-position,
-  scale and mass scans skip it (each fails with its filter removed). The body size metrics, mass
-  recomputation, invalid mass and child collider scale filters have no test.
+  `transform_to_position`, `position_to_transform`, `update_collider_scale`,
+  `update_collider_mass_properties`, `queue_mass_recomputation_on_collider_mass_change`,
+  `warn_invalid_mass` and `update_body_size_metrics`. It is a promise that the collider's pose,
+  shape, scale and mass stay as they are; it keeps its place in the collider tree and collides as
+  before. These scans read the change ticks of every collider each step, and a map in
+  ExtractMeMaybe has many still ones (107,000 on Customs): together they were about 1.9 ms of a
+  5.8 ms step on Streets of Tarkov. Freezing Customs' still colliders alone (with a scratch
+  freezer) gave +4.0 to +7.0% FPS. `a_body_lands_on_a_frozen_floor` and
+  `a_frozen_floor_disabled_and_enabled_again_collides_again` check that a frozen collider still
+  collides, and leaves and rejoins the tree; `a_frozen_colliders_changes_are_left_out_of_the_step`
+  and `a_frozen_colliders_other_changes_are_left_out_too` that each scan skips it (each fails
+  with its filter removed), but for `warn_invalid_mass`, which only logs.
   [ExtractMeMaybe#919](https://github.com/smashedbanan/ExtractMeMaybe/issues/919) has the
   measurements.

@@ -18,11 +18,12 @@ pub use backend::{ColliderBackendPlugin, ColliderMarker};
 /// emm: a promise that this collider's [`Position`], [`Rotation`], shape, scale, density, mass
 /// properties and [`ColliderTransform`] stay as they are while it has this component, and its
 /// `GlobalTransform` too, so the per-step scans for changes to them skip it: the collider's AABB
-/// (`update_moved_collider_aabbs`), scale, mass properties, body size metrics and
-/// `transform_to_position`. A frozen collider keeps its place in the collider tree and collides as
-/// before. On a rigid body that is its own collider, as a static map's colliders often are, it
-/// covers the body's mass and centre of mass too. Insert it once a physics step has processed the
-/// collider (computed its AABB and mass properties); a change made while frozen may go unseen.
+/// (`update_moved_collider_aabbs`), scale, mass properties, body size metrics,
+/// `transform_to_position` and `position_to_transform`. A frozen collider keeps its place in the
+/// collider tree and collides as before. On a rigid body that is its own collider, as a static
+/// map's colliders often are, it covers the body's mass and centre of mass too. Insert it once a
+/// physics step has processed the collider (computed its AABB and mass properties); a change made
+/// while frozen may go unseen.
 #[derive(Component, Clone, Copy, Debug, Default)]
 pub struct FrozenCollider;
 

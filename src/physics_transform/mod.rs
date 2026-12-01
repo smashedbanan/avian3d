@@ -322,6 +322,8 @@ type PosToTransformComponents = (
 type PosToTransformFilter = (
     Or<(With<RigidBody>, With<ApplyPosToTransform>)>,
     Or<(Changed<Position>, Changed<Rotation>)>,
+    // emm: skips frozen colliders, which never change.
+    Without<FrozenCollider>,
 );
 
 type ParentComponents = (
